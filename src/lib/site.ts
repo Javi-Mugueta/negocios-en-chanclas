@@ -206,7 +206,6 @@ export const requisitos1065 = [
     texto:
       "La LLC tiene entre 2 y 10 socios, y todos son personas físicas. Si algún socio es una empresa, este servicio no es para vosotros: escríbenos y lo preparamos a medida.",
   },
-  { clave: "ningunoEeuu", texto: "Ningún socio es ciudadano estadounidense ni residente fiscal en EE. UU." },
   {
     clave: "partnership",
     texto:
@@ -221,6 +220,19 @@ export const requisitos1065 = [
   { clave: "sinCartasIrs", texto: "No habéis recibido cartas ni multas del IRS pendientes." },
 ] as const;
 export type ClaveRequisito1065 = (typeof requisitos1065)[number]["clave"];
+
+/**
+ * Requisito 2 del Form 1065 (revisado el 2026-12-04): dos preguntas encadenadas sobre socios de EE. UU.
+ * Va entre el requisito 1 y el resto. 2a «No» sigue; «No lo sé» desvía. 2b solo si 2a es «Sí»:
+ * «No» sigue; «Sí» o «No lo sé» desvían con su propio aviso.
+ */
+export const requisito1065SociosEeuu = {
+  titulo: "Socios de EE. UU.",
+  preguntaAlguno: "¿Algún socio es ciudadano o residente fiscal en EE. UU.?",
+  preguntaTrabaja: "¿Ese socio trabaja para la LLC desde EE. UU.?",
+  desvioTrabaja:
+    "Si un socio trabaja para la LLC desde EE. UU., la LLC tiene actividad allí y cambian las obligaciones de los demás socios. Escríbenos y lo vemos.",
+};
 
 /** Requisitos para contratar Formularios LLC (disclaimer de /formularios-llc). */
 export const requisitosFormularios = [

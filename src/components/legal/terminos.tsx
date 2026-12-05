@@ -1,314 +1,189 @@
 import Link from "next/link";
-import { ENLACE_PRIVACIDAD, TERMINOS_VERSION } from "@/lib/privacidad";
-import { contacto } from "@/lib/site";
+import { TERMINOS_VERSION } from "@/lib/privacidad";
 
 /**
- * Términos y Condiciones y Política de devoluciones (texto validado por Santiago el 2026-11-27,
- * `terminos-y-condiciones.md`, secciones 1 a 3). Se publica en /legal y en /terminos.
+ * Términos y Condiciones y Política de devoluciones, versión 2 (`terminos-y-condiciones.md`,
+ * secciones 1 y 2). Son dos documentos independientes, cada uno con su línea de versión.
+ *
+ * Fuente única: /legal (#terminos y #devoluciones) y /terminos usan estos dos componentes.
  * No cambiar el texto sin una nueva validación: cada cambio sube `TERMINOS_VERSION`.
  */
 
 const enlace = "font-semibold text-tinta underline underline-offset-4";
 
-function H3({ children }: { children: React.ReactNode }) {
-  return <h3 className="pt-2 text-xl font-bold text-tinta">{children}</h3>;
+function Lista({ children }: { children: React.ReactNode }) {
+  return <ul className="list-disc space-y-2 pl-6">{children}</ul>;
 }
 
-function Lista({ children, ordenada = false }: { children: React.ReactNode; ordenada?: boolean }) {
-  const Tag = ordenada ? "ol" : "ul";
-  return <Tag className={ordenada ? "list-decimal space-y-2 pl-6" : "list-disc space-y-2 pl-6"}>{children}</Tag>;
+function Version() {
+  return <p className="text-base text-tinta/60">Versión: {TERMINOS_VERSION}</p>;
 }
 
-export function ResumenTerminos() {
+function FormularioContacto({ children = "formulario de contacto" }: { children?: React.ReactNode }) {
   return (
-    <div className="rounded-3xl border-l-4 border-sol bg-sol/15 p-6 text-base text-tinta/85">
-      <p className="font-display text-lg font-bold text-tinta">Lo importante, en corto:</p>
-      <ul className="mt-3 list-disc space-y-2 pl-5">
-        <li>
-          Contratas con <strong>Leaving Vorkuta LLC</strong>, como profesional que quiere tener una empresa en EE. UU.
-          Pagas en dólares, a través de Whop.
-        </li>
-        <li>
-          <strong>Empezamos a trabajar en cuanto pagas.</strong> Los plazos que damos son orientativos: dependemos de
-          oficinas públicas de EE. UU.
-        </li>
-        <li>
-          Tus datos tienen que ser <strong>ciertos y completos</strong>. Si no lo son, o no nos los mandas, no hay
-          devolución.
-        </li>
-        <li>
-          <strong>Si no hemos empezado, te devolvemos todo.</strong> Una vez presentado un trámite ante el estado o el
-          IRS, no hay devolución.
-        </li>
-        <li>No somos tu asesor fiscal en tu país: te ayudamos con la LLC en EE. UU.</li>
-      </ul>
-    </div>
+    <Link href="/contacto" className={enlace}>
+      {children}
+    </Link>
   );
 }
 
 export function TerminosYCondiciones() {
   return (
     <section id="terminos" className="scroll-mt-28 space-y-4">
-      <h2 className="text-2xl font-bold text-tinta">Términos y Condiciones</h2>
-      <ResumenTerminos />
+      <h2 className="text-2xl font-bold text-tinta">Términos y Condiciones de Negocios en Chanclas</h2>
+      <Version />
 
-      <H3>2.1 Quién presta el servicio</H3>
       <p>
-        Los servicios de Negocios en Chanclas los presta <strong>Leaving Vorkuta LLC</strong> («nosotros»), sociedad
-        de Nuevo México (EE. UU.):
-      </p>
-      <Lista>
-        <li>4300 Ridgecrest Dr SE, Suite L #532, Rio Rancho, NM 87124, EE. UU.</li>
-        <li>EIN 36-5069633.</li>
-        <li>
-          Contacto: formulario de{" "}
-          <Link href="/contacto" className={enlace}>
-            /contacto
-          </Link>{" "}
-          y WhatsApp{" "}
-          <a href={contacto.whatsapp.espana.href} target="_blank" rel="noopener noreferrer" className={enlace}>
-            {contacto.whatsapp.espana.visible}
-          </a>{" "}
-          /{" "}
-          <a href={contacto.whatsapp.eeuu.href} target="_blank" rel="noopener noreferrer" className={enlace}>
-            {contacto.whatsapp.eeuu.visible}
-          </a>
-          .
-        </li>
-      </Lista>
-
-      <H3>2.2 A quién van dirigidos</H3>
-      <p>
-        Nuestros servicios están pensados para <strong>emprendedores y profesionales</strong> que quieren constituir,
-        mantener o cerrar una empresa en EE. UU.{" "}
-        <strong>Al contratar declaras que lo haces con fines empresariales o profesionales</strong>, no como
-        consumidor.
+        <strong>1. Prestador.</strong> Los servicios de Negocios en Chanclas los presta Leaving Vorkuta LLC, sociedad
+        de Nuevo México (EE. UU.), con domicilio en 4300 Ridgecrest Dr SE, Suite L #532, Rio Rancho, NM 87124, y EIN
+        36-5069633 («nosotros»). Contacto: <FormularioContacto /> de negociosenchanclas.com.
       </p>
 
-      <H3>2.3 Qué servicios ofrecemos</H3>
       <p>
-        Los descritos en la web, con el alcance, el precio y las condiciones que aparecen en cada página en el momento
-        de la compra:
-      </p>
-      <Lista>
-        <li>
-          <strong>Apertura de LLC:</strong> Plan Básico y Plan Estándar, de un socio o de varios.
-        </li>
-        <li>
-          <strong>Formularios anuales:</strong> 1120/5472 para un socio; Form 1065 + K-1 para varios socios.
-        </li>
-        <li>
-          <strong>Cierre de LLC.</strong>
-        </li>
-        <li>
-          <strong>Servicios a medida por contacto:</strong> C-Corp, cambio de titularidad, Operating Agreement
-          personalizado y operaciones societarias.
-        </li>
-      </Lista>
-      <p>
-        <strong>No incluyen</strong>, salvo que la página del servicio diga lo contrario:
-      </p>
-      <Lista>
-        <li>la apertura de la cuenta bancaria, que es un servicio aparte;</li>
-        <li>las obligaciones estatales anuales de la LLC (informe anual, franchise tax…);</li>
-        <li>las obligaciones fiscales en tu país de residencia;</li>
-        <li>el asesoramiento fiscal o legal sobre tu situación personal.</li>
-      </Lista>
-
-      <H3>2.4 Cómo se contrata</H3>
-      <Lista ordenada>
-        <li>Rellenas el formulario del servicio con datos ciertos y completos y aceptas estas condiciones.</li>
-        <li>Pagas en Whop el plan que corresponde a tu caso (servicio, estado y número de socios).</li>
-        <li>
-          <strong>
-            El encargo queda aceptado y empezamos a trabajar en cuanto recibimos el pago
-          </strong>{" "}
-          y comprobamos que coincide con tu formulario. Al pagar, nos pides expresamente que empecemos de inmediato.
-        </li>
-      </Lista>
-      <p>Si el plan pagado no corresponde a tu formulario (por ejemplo, otro estado u otro número de socios):</p>
-      <Lista>
-        <li>si falta dinero, te pedimos la diferencia antes de empezar;</li>
-        <li>si sobra, te devolvemos la diferencia.</li>
-      </Lista>
-      <p>
-        Si pagas <strong>sin haber rellenado el formulario</strong>, te escribimos al email del pago para pedirte los
-        datos. El encargo no empieza hasta que los tengamos.
+        <strong>2. Cliente.</strong> Contratas en nombre propio o en el de tu empresa, para tu actividad empresarial o
+        profesional.
       </p>
 
-      <H3>2.5 Precios y pago</H3>
+      <p>
+        <strong>3. Servicios.</strong> Prestamos los servicios descritos en la web, con el alcance, el precio y las
+        condiciones publicados en la página de cada servicio en el momento del pago. Salvo que esa página diga lo
+        contrario, no incluyen:
+      </p>
       <Lista>
-        <li>
-          Precios en <strong>dólares estadounidenses (USD)</strong>, tal y como aparecen en la web al contratar. Fuera
-          de Nuevo México incluyen, desglosada, la tasa pública del estado, que pagamos nosotros por ti.
-        </li>
-        <li>
-          El pago se procesa en <strong>Whop</strong>. No vemos ni guardamos los datos de tu tarjeta.
-        </li>
-        <li>No añadimos impuestos al precio. Las comisiones de cambio de divisa de tu banco corren de tu cuenta.</li>
-        <li>
-          <strong>Usa en Whop el mismo email que nos das en el formulario</strong>: así unimos tu pago con tus datos.
-        </li>
-        <li>
-          Si un organismo público cambia sus tasas entre tu pago y la presentación, te lo comunicamos: si suben, nos
-          pagas la diferencia; si bajan, te la devolvemos.
-        </li>
+        <li>la apertura de cuentas bancarias;</li>
+        <li>las obligaciones estatales anuales de la LLC;</li>
+        <li>las obligaciones fiscales del cliente o de sus socios en cualquier país;</li>
+        <li>el asesoramiento fiscal o legal.</li>
       </Lista>
 
-      <H3>2.6 Lo que te comprometes a hacer</H3>
+      <p>
+        <strong>4. Contratación.</strong> El encargo se contrata rellenando el formulario del servicio, aceptando estas
+        condiciones y pagando en Whop el plan que corresponde a tu caso. Empezamos a trabajar en cuanto recibimos el
+        pago y comprobamos que coincide con el formulario.
+      </p>
       <Lista>
-        <li>
-          Darnos <strong>datos ciertos, completos y a tiempo</strong>, y avisarnos si cambian.
-        </li>
-        <li>
-          <strong>Cumplir los requisitos</strong> de cada servicio tal y como los declaras. Por ejemplo, en los
-          formularios: que ningún socio es ciudadano ni residente fiscal en EE. UU., que la LLC no tiene presencia
-          física en EE. UU., que está al día y que los socios son personas físicas.
-        </li>
-        <li>
-          <strong>Responder</strong> a lo que te pidamos para completar el encargo, en un máximo de{" "}
-          <strong>30 días</strong>.
-        </li>
+        <li>Si el plan pagado no corresponde al formulario, la diferencia se regulariza antes de empezar.</li>
+        <li>Si pagas sin haber enviado el formulario, el encargo no empieza hasta que recibimos los datos.</li>
+      </Lista>
+
+      <p>
+        <strong>5. Precio.</strong> Los precios están en dólares estadounidenses e incluyen, cuando corresponde, la tasa
+        pública del estado. No se añaden impuestos. Si una tasa pública cambia entre el pago y la presentación, la
+        diferencia se regulariza.
+      </p>
+
+      <p>
+        <strong>6. Obligaciones del cliente.</strong>
+      </p>
+      <Lista>
+        <li>Darnos datos ciertos, completos y a tiempo, y avisarnos de cualquier cambio.</li>
+        <li>Cumplir los requisitos que figuran en la página de cada servicio.</li>
+        <li>Responder a lo que te pidamos en un máximo de 30 días.</li>
         <li>No obstaculizar el trámite.</li>
-        <li>
-          Mantener tu LLC al día una vez entregada: renovaciones, agente registrado, informes estatales y formularios
-          anuales.
-        </li>
       </Lista>
       <p>
-        <strong>Si incumples cualquiera de estos compromisos</strong>, podemos parar o cancelar el encargo{" "}
-        <strong>sin devolución</strong> (sección 3.3) y <strong>no respondemos</strong> de ninguna consecuencia:
-        sanciones, rechazos, retrasos, pérdida de plazos o cualquier otra. Esto incluye:
+        Si incumples cualquiera de ellas, podemos parar o cancelar el encargo sin devolución y no respondemos de
+        ninguna consecuencia: sanciones, rechazos, retrasos, pérdida de plazos ni cualquier otra.
+      </p>
+
+      <p>
+        <strong>7. Plazos.</strong> Los plazos publicados son orientativos y dependen de organismos públicos. Su retraso
+        no es un incumplimiento nuestro. En los formularios anuales, solo nos comprometemos a presentarlos dentro del
+        plazo del IRS si recibimos los datos antes de la fecha límite publicada en la web.
+      </p>
+
+      <p>
+        <strong>8. Terceros.</strong>
       </p>
       <Lista>
-        <li>mentir en los requisitos;</li>
-        <li>darnos información falsa, incompleta o tardía;</li>
-        <li>obstaculizar la apertura;</li>
-        <li>no responder en plazo.</li>
+        <li>
+          La aprobación del nombre de la LLC, la obtención del EIN y las decisiones de bancos y organismos dependen de
+          terceros.
+        </li>
+        <li>
+          El Operating Agreement incluido en los planes es un modelo rellenado con tus datos, no un contrato negociado
+          a medida.
+        </li>
       </Lista>
 
-      <H3>2.7 Plazos</H3>
       <p>
-        Los plazos que publicamos («aproximadamente 20 días») son <strong>orientativos</strong>. Dependen de la
-        Secretaría de Estado de cada estado, del IRS y de otros organismos, y pueden variar por periodos vacacionales y
-        festivos en EE. UU. Un retraso de esos organismos no es un incumplimiento nuestro ni da derecho a devolución.
+        <strong>9. Responsabilidad.</strong> En la máxima medida permitida por la ley:
       </p>
-      <p>
-        En los formularios anuales, solo nos comprometemos a presentarlos dentro del plazo del IRS si recibimos tus
-        datos <strong>antes de la fecha límite publicada</strong>: 1 de abril (un socio) y 1 de marzo (varios socios).
-      </p>
-
-      <H3>2.8 Lo que no depende de nosotros</H3>
       <Lista>
         <li>
-          <strong>Nombre de la LLC:</strong> el estado puede rechazar las opciones de nombre. Por eso pedimos varias y
-          las probamos en orden. Si se rechazan todas, te pediremos otras.
+          nuestra responsabilidad total por un encargo se limita al importe pagado por ese servicio, sin contar las
+          tasas públicas;
         </li>
+        <li>no respondemos de daños indirectos ni de lucro cesante;</li>
         <li>
-          <strong>EIN, aprobación de bancos y otros organismos:</strong> dependen de terceros.
-        </li>
-        <li>
-          <strong>Operating Agreement:</strong> se entrega un <strong>modelo</strong>, estándar o para varios socios,
-          rellenado con tus datos. No es un contrato negociado a medida (eso es el servicio de Operating Agreement
-          personalizado).
+          no respondemos del uso que hagas de la LLC, de su mantenimiento una vez entregada ni de tus decisiones
+          fiscales o legales.
         </li>
       </Lista>
 
-      <H3>2.9 Responsabilidad</H3>
       <p>
-        Respondemos de tu encargo profesional con la diligencia debida.{" "}
-        <strong>
-          Nuestra responsabilidad total por un encargo se limita al importe que pagaste por ese servicio
-        </strong>
-        , sin contar las tasas públicas.
-      </p>
-      <p>
-        No respondemos de las decisiones fiscales o legales que tomes en tu país, del uso que hagas de la LLC ni de las
-        consecuencias de incumplir tus compromisos (sección 2.6).
+        <strong>10. Comunicaciones y entregas.</strong> Nos comunicamos preferentemente por email. Las entregas se
+        hacen por email a la dirección que nos indiques.
       </p>
 
-      <H3>2.10 Comunicaciones y entregas</H3>
       <p>
-        Nos comunicamos preferentemente por email y, de forma auxiliar, por WhatsApp. Las entregas (documentos de la
-        LLC, formularios presentados y justificantes) se hacen por email a la dirección que nos indiques.
-      </p>
-
-      <H3>2.11 Datos personales</H3>
-      <p>
-        Los tratamos según la{" "}
-        <Link href={ENLACE_PRIVACIDAD} className={enlace}>
+        <strong>11. Datos personales.</strong> Se tratan según la{" "}
+        <Link href="/legal#privacidad" className={enlace}>
           Política de privacidad
-        </Link>
-        . Responsable del tratamiento: <strong>Leaving Vorkuta LLC</strong>, con los datos de la sección 2.1.
+        </Link>{" "}
+        publicada en la web. Responsable del tratamiento: Leaving Vorkuta LLC.
       </p>
 
-      <H3>2.12 Ley aplicable y reclamaciones</H3>
       <p>
-        Antes de reclamar a tu banco o en Whop, <strong>escríbenos</strong>: la mayoría de los problemas se resuelven
-        en un mensaje.
-      </p>
-      <p>
-        Estas condiciones se rigen por las <strong>leyes del estado de Nuevo México (EE. UU.)</strong>.
+        <strong>12. Ley y jurisdicción.</strong> Estas condiciones se rigen por las leyes del estado de Nuevo México
+        (EE. UU.). Cualquier controversia se somete a los tribunales estatales o federales con sede en Nuevo México.
+        Antes de abrir una reclamación ante tu banco o en Whop, escríbenos. Abrir una reclamación de cargo no extingue
+        la obligación de pagar lo ya prestado.
       </p>
 
-      <H3>2.13 Cambios</H3>
       <p>
-        Podemos actualizar estas condiciones. A cada contratación se le aplica la versión vigente el día del pago.
-        Versión: {TERMINOS_VERSION}.
+        <strong>13. Cambios.</strong> Podemos actualizar estas condiciones. A cada contratación se le aplica la versión
+        vigente el día del pago.
       </p>
     </section>
   );
 }
 
-const devolucionesPorServicio = [
-  ["Apertura de LLC", "Antes de empezar", "Empezado, sin presentar la constitución ante el estado", "Constitución presentada"],
-  [
-    "Formularios 1120/5472 y Form 1065",
-    "Antes de empezar a prepararlos",
-    "Preparados y sin presentar ante el IRS",
-    "Presentados",
-  ],
-  ["Cierre de LLC", "Antes de empezar", "Empezado, sin presentar la disolución ante el estado", "Disolución presentada"],
+const TABLA_DEVOLUCIONES = [
+  {
+    servicio: "Apertura de LLC",
+    completa: "Antes de empezar el encargo",
+    parcial: "Empezado, sin presentar la constitución ante el estado",
+    sin: "Constitución presentada",
+  },
+  {
+    servicio: "Formularios 1120/5472 y Form 1065",
+    completa: "Antes de empezar a prepararlos",
+    parcial: "Preparados y sin presentar ante el IRS",
+    sin: "Presentados",
+  },
+  {
+    servicio: "Cierre de LLC",
+    completa: "Antes de empezar el encargo",
+    parcial: "Empezado, sin presentar la disolución ante el estado",
+    sin: "Disolución presentada",
+  },
 ] as const;
 
 export function PoliticaDevoluciones() {
   return (
     <section id="devoluciones" className="scroll-mt-28 space-y-4">
-      <h2 className="text-2xl font-bold text-tinta">Política de devoluciones</h2>
+      <h2 className="text-2xl font-bold text-tinta">Política de devoluciones de Negocios en Chanclas</h2>
+      <Version />
 
-      <H3>3.1 La regla general</H3>
-      <Lista>
-        <li>
-          <strong>Si no hemos empezado a trabajar en tu encargo, te devolvemos todo.</strong>
-        </li>
-        <li>
-          <strong>Si ya hemos empezado, pero no hemos presentado nada</strong> ante un organismo público, te devolvemos
-          el <strong>30 %</strong> en los casos de la sección 3.2.
-        </li>
-        <li>
-          <strong>Una vez presentado</strong> un trámite ante el estado o el IRS, <strong>no hay devolución</strong>.
-        </li>
-      </Lista>
-      <p>Las tasas públicas ya pagadas no se devuelven nunca, porque los organismos no nos las reembolsan.</p>
-
-      <H3>3.2 Cuándo hay devolución del 30 %</H3>
       <p>
-        Solo en estos casos, y siempre <strong>antes de presentar nada</strong> ante el estado o el IRS:
+        <strong>1. Regla general.</strong> Las devoluciones se rigen exclusivamente por esta política. Las tasas
+        públicas pagadas no se devuelven en ningún caso.
       </p>
-      <Lista ordenada>
-        <li>
-          <strong>Cancelas por decisión propia</strong> después de que hayamos empezado: ya hemos revisado tus datos,
-          comprobado los nombres y preparado los documentos o los formularios.
-        </li>
-        <li>
-          <strong>El trámite no se puede completar por causas ajenas a ti y a nosotros</strong>: por ejemplo, el
-          organismo cambia sus requisitos o deja de admitir el trámite.
-        </li>
-      </Lista>
-      <p>Por servicio:</p>
+
       <div className="overflow-x-auto rounded-2xl border border-tinta/10">
         <table className="w-full min-w-[36rem] text-left text-base">
-          <thead className="bg-arena-2 text-tinta">
+          <thead className="bg-tinta/5 text-tinta">
             <tr>
               <th scope="col" className="p-3 font-semibold">
                 Servicio
@@ -325,60 +200,54 @@ export function PoliticaDevoluciones() {
             </tr>
           </thead>
           <tbody>
-            {devolucionesPorServicio.map(([servicio, completa, parcial, ninguna]) => (
-              <tr key={servicio} className="border-t border-tinta/10 align-top">
-                <th scope="row" className="p-3 font-bold text-tinta">
-                  {servicio}
+            {TABLA_DEVOLUCIONES.map((fila) => (
+              <tr key={fila.servicio} className="border-t border-tinta/10 align-top">
+                <th scope="row" className="p-3 font-semibold text-tinta">
+                  {fila.servicio}
                 </th>
-                <td className="p-3">{completa}</td>
-                <td className="p-3">{parcial}</td>
-                <td className="p-3">{ninguna}</td>
+                <td className="p-3">{fila.completa}</td>
+                <td className="p-3">{fila.parcial}</td>
+                <td className="p-3">{fila.sin}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <H3>3.3 Sin devolución</H3>
-      <Lista>
-        <li>Una vez presentado el trámite ante el estado o el IRS.</li>
-        <li>
-          <strong>Si incumples tus compromisos</strong> (sección 2.6): mentir en los requisitos (por ejemplo, un socio
-          residente en EE. UU., un socio empresa o una LLC que no estaba al día), dar información falsa o incompleta,
-          obstaculizar el trámite o no responder en 30 días después de varios avisos.
-        </li>
-        <li>Por retrasos de organismos públicos (sección 2.7).</li>
-        <li>Por formularios pedidos después de la fecha límite: no se pueden contratar online.</li>
-      </Lista>
-
-      <H3>3.4 Devolución completa</H3>
-      <Lista>
-        <li>
-          <strong>No podemos prestar el servicio por causas imputables a nosotros.</strong>
-        </li>
-        <li>
-          <strong>Pago duplicado:</strong> te devolvemos el segundo pago.
-        </li>
-        <li>
-          <strong>Plan equivocado</strong> con importe de más: te devolvemos la diferencia (sección 2.4).
-        </li>
-      </Lista>
-
-      <H3>3.5 Sin derecho de desistimiento</H3>
       <p>
-        Al ser una contratación con fines empresariales o profesionales (sección 2.2) y empezar el servicio en cuanto
-        pagas (sección 2.4), <strong>no hay derecho de desistimiento</strong>. Las devoluciones se rigen solo por esta
-        política.
+        <strong>2. Devolución del 30 %.</strong> Solo antes de presentar nada ante un organismo público, y solo si:
       </p>
+      <Lista>
+        <li>cancelas por decisión propia, o</li>
+        <li>el trámite no puede completarse por causas ajenas a ti y a nosotros.</li>
+      </Lista>
 
-      <H3>3.6 Cómo pedir una devolución</H3>
       <p>
-        Escríbenos por el{" "}
-        <Link href="/contacto" className={enlace}>
-          formulario de contacto
-        </Link>{" "}
-        o por WhatsApp con el email que usaste en Whop y el servicio contratado. Si procede, ordenamos el reembolso en
-        Whop, que lo devuelve al mismo medio de pago. El plazo en que llega a tu cuenta depende de tu banco.
+        <strong>3. Devolución completa.</strong>
+      </p>
+      <Lista>
+        <li>Cuando no podemos prestar el servicio por causas imputables a nosotros.</li>
+        <li>Por pago duplicado o por el importe pagado de más.</li>
+      </Lista>
+
+      <p>
+        <strong>4. Sin devolución.</strong>
+      </p>
+      <Lista>
+        <li>Una vez presentado el trámite.</li>
+        <li>
+          Si incumples tus obligaciones (
+          <a href="#terminos" className={enlace}>
+            Términos y Condiciones, apartado 6
+          </a>
+          ).
+        </li>
+        <li>Por retrasos de organismos públicos.</li>
+      </Lista>
+
+      <p>
+        <strong>5. Cómo solicitarla.</strong> Por el <FormularioContacto /> de la web, indicando el email usado en Whop
+        y el servicio contratado. Las devoluciones se ordenan en Whop, al mismo medio de pago.
       </p>
     </section>
   );

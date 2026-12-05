@@ -18,6 +18,7 @@ import {
   esPasoAlta,
   FACTURACION,
   FACTURACIONES,
+  formatoNumeroFiscal,
   GESTION,
   limpiarOpciones,
   MAS_DE_DIEZ,
@@ -29,6 +30,8 @@ import {
   pasosDe,
   porcentajeDe,
   REPARTO,
+  SI_NO_NO_SE,
+  socioParaEnviar,
   socioVacio,
   TIPOS_SOCIO,
   type BorradorSocio,
@@ -39,6 +42,7 @@ import {
   type Reparto,
 } from "@/lib/alta";
 import { leerAtribucion } from "@/lib/atribucion";
+import { erroresTrasCasilla } from "@/lib/casillas";
 import { ENLACE_PRIVACIDAD } from "@/lib/privacidad";
 import {
   casoAsistente,
@@ -357,7 +361,7 @@ export function FormationWizard({
     const alta = esVarios
       ? {
           numSocios: r.numSocios,
-          socios: r.socios,
+          socios: r.socios.map(socioParaEnviar),
           interlocutor: r.interlocutor,
           opcionesNombre: limpiarOpciones(r.opcionesNombre),
           gestion: r.gestion,
@@ -527,10 +531,13 @@ export function FormationWizard({
     setR((prev) => ({ ...prev, socios: prev.socios.map((s, j) => (j === i ? { ...s, [k]: v } : s)) }));
     setErrores((prev) => {
       const clave = `socios.${i}.${k}`;
-      if (!prev[clave] && !prev.socios) return prev;
+      // Al cambiar si es de EE. UU., sus preguntas de EE. UU. empiezan de cero.
+      const dependientes = k === "residenteEeuu" ? [`socios.${i}.ssnItin`, `socios.${i}.trabajaEeuu`] : [];
+      if (!prev[clave] && !prev.socios && !dependientes.some((d) => prev[d])) return prev;
       const next = { ...prev };
       delete next[clave];
       delete next.socios;
+      for (const d of dependientes) delete next[d];
       return next;
     });
   }
@@ -564,7 +571,10 @@ export function FormationWizard({
             paso: indiceDe("socios"),
             k: "Socios",
             v: r.socios
-              .map((s, i) => `${nombreSocio(i)} (${porcentajeDe(s.porcentaje) ?? "?"} %, ${s.tipo ? TIPOS_SOCIO[s.tipo] : "?"})`)
+              .map(
+                (s, i) =>
+                  `${nombreSocio(i)} (${porcentajeDe(s.porcentaje) ?? "?"} %, ${s.tipo ? TIPOS_SOCIO[s.tipo] : "?"}${s.residenteEeuu === "si" ? ", de EE. UU." : ""})`,
+              )
               .join(" · "),
           },
           {
@@ -1290,13 +1300,9 @@ export function FormationWizard({
                     data-campo="consentimiento"
                     checked={consentimiento}
                     onChange={(e) => {
-                      setConsentimiento(e.target.checked);
-                      setErrores((prev) => {
-                        if (!prev.consentimiento) return prev;
-                        const next = { ...prev };
-                        delete next.consentimiento;
-                        return next;
-                      });
+                      const marcada = e.target.checked;
+                      setConsentimiento(marcada);
+                      setErrores((prev) => erroresTrasCasilla(prev, "consentimiento", marcada));
                     }}
                     className="mt-0.5 size-5 shrink-0 accent-[var(--chancla)]"
                     aria-invalid={!!errores.consentimiento}
@@ -1583,13 +1589,9 @@ export function FormationWizard({
                       data-campo="consentimiento"
                       checked={consentimiento}
                       onChange={(e) => {
-                        setConsentimiento(e.target.checked);
-                        setErrores((prev) => {
-                          if (!prev.consentimiento) return prev;
-                          const next = { ...prev };
-                          delete next.consentimiento;
-                          return next;
-                        });
+                        const marcada = e.target.checked;
+                        setConsentimiento(marcada);
+                        setErrores((prev) => erroresTrasCasilla(prev, "consentimiento", marcada));
                       }}
                       className="mt-0.5 size-5 shrink-0 accent-[var(--chancla)]"
                       aria-invalid={!!errores.consentimiento}
@@ -2479,6 +2481,29 @@ function FichaSocio({
           error={e("residenteEeuu")}
         />
       </div>
+      {socio.residenteEeuu === "si" && (
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField
+            id={id("ssnItin")}
+            label="Su SSN o ITIN"
+            value={socio.ssnItin ?? ""}
+            onChange={(v) => onCambiar("ssnItin", formatoNumeroFiscal(v))}
+            error={e("ssnItin")}
+            maxLength={11}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="XXX-XX-XXXX"
+          />
+          <MiniRadio
+            name={id("trabajaEeuu")}
+            label="¿Va a trabajar para la LLC desde EE. UU.?"
+            value={socio.trabajaEeuu ?? null}
+            opciones={Object.entries(SI_NO_NO_SE) as [keyof typeof SI_NO_NO_SE, string][]}
+            onChange={(v) => onCambiar("trabajaEeuu", v)}
+            error={e("trabajaEeuu")}
+          />
+        </div>
+      )}
     </fieldset>
   );
 }

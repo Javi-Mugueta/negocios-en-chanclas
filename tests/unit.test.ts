@@ -292,6 +292,9 @@ describe("validación", () => {
       { numSocios: "mas-10" },
       { socios: [{ ...SOCIOS_OK[0], tipo: "empresa" }, SOCIOS_OK[1], SOCIOS_OK[2]] },
       { socios: [{ ...SOCIOS_OK[0], residenteEeuu: "si" }, SOCIOS_OK[1], SOCIOS_OK[2]] },
+      { socios: [{ ...SOCIOS_OK[0], residenteEeuu: "si", ssnItin: "123-45-6789", trabajaEeuu: "si" }, SOCIOS_OK[1], SOCIOS_OK[2]] },
+      { socios: [{ ...SOCIOS_OK[0], residenteEeuu: "si", ssnItin: "123-45-6789", trabajaEeuu: "no-se" }, SOCIOS_OK[1], SOCIOS_OK[2]] },
+      { socios: [{ ...SOCIOS_OK[0], residenteEeuu: "si", ssnItin: "", trabajaEeuu: "no" }, SOCIOS_OK[1], SOCIOS_OK[2]] },
       { socios: [{ ...SOCIOS_OK[0], porcentaje: "40" }, SOCIOS_OK[1], SOCIOS_OK[2]] },
       { socios: [SOCIOS_OK[0], { ...SOCIOS_OK[1], email: "ana@example.com" }, SOCIOS_OK[2]] },
       { numSocios: 2 },
@@ -682,7 +685,7 @@ describe("Form 1065 + K-1 (varios socios)", () => {
     const no = validarFormularios1065({ ...FORMULARIO_1065_OK, requisitos: { ...FORMULARIO_1065_OK.requisitos, sinPresencia: "no" } });
     expect(no).toMatchObject({ errores: { "requisitos.sinPresencia": DESVIO_1065_REQUISITOS } });
     expect(validarFormularios1065({ ...FORMULARIO_1065_OK, requisitos: {} })).toMatchObject({
-      errores: { "requisitos.ningunoEeuu": "Responde a este requisito." },
+      errores: { "requisitos.socioEeuu": "Responde a este requisito." },
     });
     expect(validarFormularios1065({ ...FORMULARIO_1065_OK, cambiosSocios: "si" })).toMatchObject({
       errores: { cambiosSocios: DESVIO_1065_CAMBIOS },

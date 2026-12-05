@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { leerAtribucion } from "@/lib/atribucion";
+import { erroresTrasCasilla } from "@/lib/casillas";
 import { claseSelect } from "@/components/select-class";
 import { avisosContacto, contacto } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -171,6 +172,10 @@ export function ContactForm({ servicioInicial, mensajeInicial }: { servicioInici
         <input
           type="checkbox"
           name="consentimiento"
+          onChange={(e) => {
+            const marcada = e.target.checked;
+            setErrors((prev) => erroresTrasCasilla(prev, "consentimiento", marcada));
+          }}
           className="mt-0.5 size-5 shrink-0 rounded accent-[var(--chancla)]"
           aria-invalid={!!errors.consentimiento}
         />

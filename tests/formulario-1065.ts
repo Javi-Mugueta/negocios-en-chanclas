@@ -2,7 +2,7 @@
 export const FORMULARIO_1065_OK = {
   requisitos: {
     sociosPersonas: "si",
-    ningunoEeuu: "si",
+    socioEeuu: "no",
     partnership: "si",
     sinPresencia: "si",
     alDia: "si",
@@ -31,7 +31,6 @@ export const FORMULARIO_1065_OK = {
   bienesDetalle: "",
   cambiosSocios: "no",
   datosCorrectos: true,
-  ningunoEeuuConfirma: true,
   sociosAceptan: true,
   consentimiento: true,
   aceptaTerminos: true,

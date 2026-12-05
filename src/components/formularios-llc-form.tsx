@@ -6,11 +6,13 @@ import { toast } from "sonner";
 import { CtaLink } from "@/components/brand/cta";
 import { Confirmacion } from "@/components/confirmacion";
 import { RecordatorioTerminos, TextoAceptaTerminos } from "@/components/legal/acepta-terminos";
+import { Casilla } from "@/components/casilla";
 import { Honeypot } from "@/components/honeypot";
 import { claseSelect } from "@/components/select-class";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { leerAtribucion } from "@/lib/atribucion";
+import { erroresTrasCasilla } from "@/lib/casillas";
 import { enlaceContacto } from "@/lib/asistente";
 import { ENLACE_PRIVACIDAD } from "@/lib/privacidad";
 import {
@@ -46,6 +48,8 @@ function formatoEin(valor: string): string {
 export function FormulariosLlcForm({ abierto = true }: { abierto?: boolean }) {
   const [estado, setEstado] = useState<Estado>("idle");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const marcarCasilla = (nombre: string, marcada: boolean) =>
+    setErrors((prev) => erroresTrasCasilla(prev, nombre, marcada));
   const [aviso, setAviso] = useState("");
   const [ein, setEin] = useState("");
   const [emailPago, setEmailPago] = useState("");
@@ -288,21 +292,21 @@ export function FormulariosLlcForm({ abierto = true }: { abierto?: boolean }) {
       <fieldset className="space-y-3 rounded-[1.5rem] bg-arena/70 p-5">
         <legend className="sr-only">Confirmaciones obligatorias</legend>
         {CHECKS.map((c) => (
-          <Check key={c.name} name={c.name} error={errors[c.name]}>
+          <Casilla key={c.name} name={c.name} error={errors[c.name]} onMarcar={(m) => marcarCasilla(c.name, m)}>
             {c.label}
-          </Check>
+          </Casilla>
         ))}
-        <Check name="consentimiento" error={errors.consentimiento}>
+        <Casilla name="consentimiento" error={errors.consentimiento} onMarcar={(m) => marcarCasilla("consentimiento", m)}>
           Acepto que Negocios en Chanclas use estos datos para preparar y presentar los formularios de
           mi LLC, según su{" "}
           <a href={ENLACE_PRIVACIDAD} className="font-medium text-tinta underline underline-offset-2">
             política de privacidad
           </a>
           .
-        </Check>
-        <Check name="aceptaTerminos" error={errors.aceptaTerminos}>
+        </Casilla>
+        <Casilla name="aceptaTerminos" error={errors.aceptaTerminos} onMarcar={(m) => marcarCasilla("aceptaTerminos", m)}>
           <TextoAceptaTerminos />
-        </Check>
+        </Casilla>
       </fieldset>
 
       {estado === "error" && (
@@ -401,24 +405,6 @@ function Importe({ name, invalid }: { name: string; invalid: boolean }) {
         aria-invalid={invalid}
       />
     </div>
-  );
-}
-
-function Check({ name, error, children }: { name: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3 text-sm text-tinta/80">
-      <input
-        type="checkbox"
-        name={name}
-        required
-        className="mt-0.5 size-5 shrink-0 rounded accent-[var(--chancla)]"
-        aria-invalid={!!error}
-      />
-      <span>
-        {children}
-        {error && <span className="mt-1 block font-medium text-destructive">{error}</span>}
-      </span>
-    </label>
   );
 }
 
