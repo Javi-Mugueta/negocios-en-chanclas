@@ -12,10 +12,12 @@ import {
 } from "@/lib/asistente";
 import {
   FACTURACION,
+  formatoNumeroFiscal,
   GESTION,
   MENSAJES_ALTA,
   porcentajeDe,
   REPARTO,
+  ssnItinValido,
   sumaCien,
   telefonoConPrefijo,
   TIPOS_SOCIO,
@@ -48,7 +50,7 @@ import {
   type PlanApertura,
 } from "@/lib/precios";
 import { ERROR_ACEPTA_TERMINOS, TERMINOS_VERSION } from "@/lib/privacidad";
-import { estadosConstitucion, PLANES_ASISTENTE, requisitos1065 } from "@/lib/site";
+import { estadosConstitucion, PLANES_ASISTENTE, requisito1065SociosEeuu, requisitos1065 } from "@/lib/site";
 import {
   ETIQUETA_PUNTO,
   ETIQUETA_TIPO,
@@ -650,16 +652,12 @@ export const SI_NO = { si: "Sí", no: "No" } as const;
 export const ITIN_RE = /^9\d{2}-\d{2}-\d{4}$/;
 export const DESVIO_1065_REQUISITOS =
   "Tu caso necesita un análisis personalizado. Escríbenos y lo vemos.";
+export const DESVIO_1065_TRABAJA_EEUU = requisito1065SociosEeuu.desvioTrabaja;
 export const DESVIO_1065_CAMBIOS =
   "Si hubo cambios de socios durante el año, el Form 1065 se complica: escríbenos y lo preparamos contigo.";
 
 /** «912345678» o «912-34-5678» → «912-34-5678». */
-export function formatoItin(valor: string): string {
-  const cifras = valor.replace(/\D/g, "").slice(0, 9);
-  if (cifras.length <= 3) return cifras;
-  if (cifras.length <= 5) return `${cifras.slice(0, 3)}-${cifras.slice(3)}`;
-  return `${cifras.slice(0, 3)}-${cifras.slice(3, 5)}-${cifras.slice(5)}`;
-}
+export const formatoItin = formatoNumeroFiscal;
 
 const CAMPOS_LLC_1065: CampoTexto[] = [
   { clave: "nombreLlc", max: 120, error: "Escribe el nombre de la LLC." },
@@ -675,10 +673,17 @@ const CAMPOS_SOCIO_1065: CampoTexto[] = [
   { clave: "direccion", max: 300, error: "Escribe la dirección completa de residencia." },
 ];
 
-const CHECKS_1065 = {
+/** Casillas finales del Form 1065 (sección 5). La de «ningún socio de EE. UU.» ya no existe (2026-12-04). */
+export const CHECKS_1065 = {
   datosCorrectos: "Debes confirmar que los datos son correctos y completos.",
-  ningunoEeuuConfirma: "Debes confirmar que ningún socio es ciudadano ni residente fiscal en EE. UU.",
   sociosAceptan: "Debes confirmar que los demás socios conocen y aceptan esta solicitud.",
+} as const;
+
+export const ERRORES_SOCIO_EEUU_1065 = {
+  eeuu: "Dinos si este socio es ciudadano o residente fiscal en EE. UU.",
+  ssnItin: "Escribe su SSN o ITIN con el formato XXX-XX-XXXX.",
+  ninguno:
+    "Has respondido que algún socio es ciudadano o residente fiscal en EE. UU.: márcalo en los datos de ese socio.",
 } as const;
 
 export type Socio1065 = {
@@ -691,12 +696,18 @@ export type Socio1065 = {
   sinCambios: boolean;
   aportaciones: string;
   retiros: string;
+  /** Ciudadano o residente fiscal en EE. UU. (solo se pregunta si en el requisito 2a se respondió «Sí»). */
+  personaEeuu: boolean;
+  /** SSN o ITIN del socio de EE. UU. (obligatorio; va en su K-1). */
+  ssnItin: string | null;
+  /** ITIN opcional del resto de socios. Sin ITIN, el K-1 lleva el pasaporte. */
   itin: string | null;
 };
 
 /**
- * Form 1065 + K-1 del ejercicio 2026: de 2 a 10 socios, todos personas físicas y de fuera de EE. UU.
- * Lleva pasaportes e importes: los errores nunca repiten el valor recibido.
+ * Form 1065 + K-1 del ejercicio 2026: de 2 a 10 socios, todos personas físicas. Un socio de EE. UU.
+ * se admite si no trabaja para la LLC desde EE. UU.; entonces su SSN o ITIN es obligatorio.
+ * Lleva pasaportes, SSN/ITIN e importes: los errores nunca repiten el valor recibido.
  */
 export function validarFormularios1065(
   body: unknown,
@@ -714,6 +725,15 @@ export function validarFormularios1065(
     const v = opcion(SI_NO_NOSE, req[clave]);
     if (!v) errores[`requisitos.${clave}`] = "Responde a este requisito.";
     else if (v !== "si") errores[`requisitos.${clave}`] = DESVIO_1065_REQUISITOS;
+  }
+  // Requisito 2: 2a «No» sigue; «No lo sé», a contacto. 2b solo si 2a es «Sí»: «Sí» o «No lo sé», a contacto.
+  const socioEeuu = opcion(SI_NO_NOSE, req.socioEeuu);
+  if (!socioEeuu) errores["requisitos.socioEeuu"] = "Responde a este requisito.";
+  else if (socioEeuu === "no-se") errores["requisitos.socioEeuu"] = DESVIO_1065_REQUISITOS;
+  const trabajaEeuu = socioEeuu === "si" ? opcion(SI_NO_NOSE, req.trabajaEeuu) : null;
+  if (socioEeuu === "si") {
+    if (!trabajaEeuu) errores["requisitos.trabajaEeuu"] = "Responde a este requisito.";
+    else if (trabajaEeuu !== "no") errores["requisitos.trabajaEeuu"] = DESVIO_1065_TRABAJA_EEUU;
   }
 
   const valores: Record<string, string> = {};
@@ -769,10 +789,21 @@ export function validarFormularios1065(
       if (aportaciones == null) e("aportaciones", "Escribe el total en dólares, o 0.");
       const retiros = importeDe(s.retiros);
       if (retiros == null) e("retiros", "Escribe el total en dólares, o 0.");
-      // ITIN opcional: sin ITIN, el K-1 lleva el número de pasaporte.
-      const tieneItin = opcion(SI_NO, s.tieneItin);
+      // Socio de EE. UU. (solo si en el requisito 2a se respondió «Sí»): SSN o ITIN obligatorio.
+      let personaEeuu = false;
+      let ssnItin: string | null = null;
+      if (socioEeuu === "si") {
+        const eeuu = opcion(SI_NO, s.eeuu);
+        if (!eeuu) e("eeuu", ERRORES_SOCIO_EEUU_1065.eeuu);
+        personaEeuu = eeuu === "si";
+        if (personaEeuu) {
+          if (ssnItinValido(texto(s.ssnItin))) ssnItin = formatoNumeroFiscal(texto(s.ssnItin));
+          else e("ssnItin", ERRORES_SOCIO_EEUU_1065.ssnItin);
+        }
+      }
+      // Resto de socios: ITIN opcional. Sin ITIN, el K-1 lleva el número de pasaporte.
       let itin: string | null = null;
-      if (tieneItin === "si") {
+      if (!personaEeuu && opcion(SI_NO, s.tieneItin) === "si") {
         itin = formatoItin(texto(s.itin));
         if (!ITIN_RE.test(itin)) e("itin", "El ITIN tiene el formato 9XX-XX-XXXX.");
       }
@@ -786,11 +817,18 @@ export function validarFormularios1065(
         sinCambios,
         aportaciones: aportaciones ?? "",
         retiros: retiros ?? "",
+        personaEeuu,
+        ssnItin,
         itin,
       });
     });
+    // Si en la 2a se respondió «Sí», al menos un socio tiene que estar marcado como de EE. UU.
+    const faltaMarcar = Object.keys(errores).some((k) => /^socios\.\d+\.eeuu$/.test(k));
+    if (socioEeuu === "si" && !faltaMarcar && !socios.some((s) => s.personaEeuu)) {
+      errores.socios = ERRORES_SOCIO_EEUU_1065.ninguno;
+    }
     const hayErrorPorcentaje = Object.keys(errores).some((k) => /^socios\.\d+\.porcentaje/.test(k));
-    if (!hayErrorPorcentaje) {
+    if (!hayErrorPorcentaje && !errores.socios) {
       if (!sumaCien(socios.map((s) => s.porcentajeInicio))) {
         errores.socios = "Los porcentajes a 1 de enero tienen que sumar 100 %.";
       } else if (!sumaCien(socios.map((s) => s.porcentajeFin))) {
@@ -860,8 +898,9 @@ export function validarFormularios1065(
         bienesPrestamos: bienesPrestamos === "si" ? `Sí: ${bienesDetalle}` : "No",
         cambiosSocios: "No",
         requisitosCumplidos: true,
+        socioEeuu: SI_NO_NOSE[socioEeuu!],
+        trabajaEeuu: trabajaEeuu ? SI_NO_NOSE[trabajaEeuu] : null,
         datosCorrectos: true,
-        ningunoEeuuConfirma: true,
         sociosAceptan: true,
         ...terminosAceptados(),
         precio: `${numSocios} socios · ${dolares(total)}`,

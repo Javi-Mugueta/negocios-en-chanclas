@@ -97,6 +97,8 @@ const CAMPOS_1065: [string, string][] = [
   ["fechaConstitucion", "Fecha de constitución"],
   ["actividad", "Actividad"],
   ["primeraVez", "Primera vez que presenta el Form 1065"],
+  ["socioEeuu", "¿Algún socio es ciudadano o residente fiscal en EE. UU.?"],
+  ["trabajaEeuu", "¿Ese socio trabaja para la LLC desde EE. UU.?"],
   ["numSocios", "Número de socios"],
   ["ingresos", "Ingresos totales del año (USD)"],
   ["gastos", "Gastos totales del año (USD)"],
@@ -109,8 +111,13 @@ const CAMPOS_1065: [string, string][] = [
 const CHECKS_1065: [string, string][] = [
   ["requisitosCumplidos", "Cumple los 6 requisitos del servicio"],
   ["datosCorrectos", "Los datos son correctos y completos, y soy el responsable de su veracidad"],
-  ["ningunoEeuuConfirma", "Ningún socio es ciudadano ni residente fiscal en EE. UU."],
   ["sociosAceptan", "Los demás socios conocen y aceptan esta solicitud"],
+];
+
+/** Casilla que se quitó el 2026-12-04: solo se enseña en las fichas antiguas que la tienen. */
+const CHECK_1065_ANTIGUO: [string, string] = [
+  "ningunoEeuuConfirma",
+  "Ningún socio es ciudadano ni residente fiscal en EE. UU. (casilla antigua)",
 ];
 
 const CHECKS_FORMULARIOS: [string, string][] = [
@@ -262,9 +269,11 @@ export default async function DetallePage({ params }: { params: Promise<{ id: st
                     </ol>
                   </dd>
                 </div>
-                {CHECKS_1065.map(([clave, etiqueta]) => (
-                  <Fila key={clave} k={etiqueta} v={lead.datos[clave] === true ? "Marcado" : "No"} />
-                ))}
+                {[...CHECKS_1065, ...(lead.datos[CHECK_1065_ANTIGUO[0]] != null ? [CHECK_1065_ANTIGUO] : [])].map(
+                  ([clave, etiqueta]) => (
+                    <Fila key={clave} k={etiqueta} v={lead.datos[clave] === true ? "Marcado" : "No"} />
+                  ),
+                )}
                 <Fila k="Términos y Condiciones" v={textoTerminos(lead.datos)} />
               </dl>
               <p className="mt-4 text-xs text-tinta/55">{textoPago(lead)}</p>
@@ -457,6 +466,9 @@ function lineaSocio(socio: unknown): string {
     s.nacionalidad ? `nacionalidad ${String(s.nacionalidad)}` : null,
     s.porcentaje != null ? `${String(s.porcentaje).replace(".", ",")} %` : null,
     s.tipoEtiqueta ?? s.tipo,
+    s.residenteEeuu === true ? "ciudadano o residente fiscal en EE. UU." : null,
+    s.ssnItin ? `SSN/ITIN ${String(s.ssnItin)}` : null,
+    s.residenteEeuu === true && s.trabajaEeuu === false ? "no va a trabajar para la LLC desde EE. UU." : null,
   ]
     .filter((v) => v != null && v !== "")
     .map(String)

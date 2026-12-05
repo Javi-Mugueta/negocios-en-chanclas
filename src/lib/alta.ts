@@ -100,10 +100,55 @@ export type BorradorSocio = {
   tipo: TipoSocio | null;
   /** V4: ciudadano o residente fiscal en EE. UU. */
   residenteEeuu: "si" | "no" | null;
+  /** Solo si `residenteEeuu` es «si»: su SSN o ITIN (obligatorio). */
+  ssnItin?: string;
+  /** Solo si `residenteEeuu` es «si»: ¿va a trabajar para la LLC desde EE. UU.? «si» o «no-se» desvían. */
+  trabajaEeuu?: SiNoNoSe | null;
 };
 
+export type SiNoNoSe = "si" | "no" | "no-se";
+export const SI_NO_NO_SE = { si: "Sí", no: "No", "no-se": "No lo sé" } as const;
+
 export function socioVacio(): BorradorSocio {
-  return { nombre: "", email: "", paisResidencia: "", nacionalidad: "", porcentaje: "", tipo: null, residenteEeuu: null };
+  return {
+    nombre: "",
+    email: "",
+    paisResidencia: "",
+    nacionalidad: "",
+    porcentaje: "",
+    tipo: null,
+    residenteEeuu: null,
+    ssnItin: "",
+    trabajaEeuu: null,
+  };
+}
+
+/** SSN o ITIN: 9 cifras con el formato XXX-XX-XXXX (el ITIN empieza por 9). */
+export const SSN_ITIN_RE = /^(?!000|666)\d{3}-(?!00)\d{2}-(?!0000)\d{4}$/;
+
+/** «123456789» o «123-45-6789» → «123-45-6789». Vale para SSN e ITIN. */
+export function formatoNumeroFiscal(valor: string): string {
+  const cifras = valor.replace(/\D/g, "").slice(0, 9);
+  if (cifras.length <= 3) return cifras;
+  if (cifras.length <= 5) return `${cifras.slice(0, 3)}-${cifras.slice(3)}`;
+  return `${cifras.slice(0, 3)}-${cifras.slice(3, 5)}-${cifras.slice(5)}`;
+}
+
+/** SSN o ITIN válido: solo cifras, espacios o guiones, exactamente 9 cifras y formato XXX-XX-XXXX. */
+export function ssnItinValido(valor: string | null | undefined): boolean {
+  const v = (valor ?? "").trim();
+  if (!/^[\d\s-]{9,15}$/.test(v) || v.replace(/\D/g, "").length !== 9) return false;
+  return SSN_ITIN_RE.test(formatoNumeroFiscal(v));
+}
+
+/** Lo que se envía de cada socio: el SSN o ITIN y la pregunta de trabajo solo si es de EE. UU. */
+export function socioParaEnviar(s: BorradorSocio): BorradorSocio {
+  return s.residenteEeuu === "si" ? s : { ...s, ssnItin: "", trabajaEeuu: null };
+}
+
+/** Un socio de EE. UU. que va a trabajar para la LLC desde allí («Sí» o «No lo sé») sale del carril online. */
+export function trabajaDesdeEeuu(valor: string | null | undefined): boolean {
+  return valor === "si" || valor === "no-se";
 }
 
 /** «33,33» → 33.33. Null si no es un porcentaje válido (mayor que 0 y menor que 100, hasta 2 decimales). */
@@ -122,10 +167,15 @@ export function sumaCien(porcentajes: readonly number[]): boolean {
   return Math.abs(suma - 100) < 0.05;
 }
 
-/** Algún socio saca el alta del carril online (empresa o persona de EE. UU.). */
-export function desvioSocios(socios: readonly Pick<BorradorSocio, "tipo" | "residenteEeuu">[]): "socioEmpresa" | "socioEeuu" | null {
+/**
+ * Algún socio saca el alta del carril online (`llc-varios-socios.md`, sección 3): una empresa, o un
+ * socio de EE. UU. que va a trabajar para la LLC desde allí. Un socio de EE. UU. que no, sigue online.
+ */
+export function desvioSocios(
+  socios: readonly Pick<BorradorSocio, "tipo" | "residenteEeuu" | "trabajaEeuu">[],
+): "socioEmpresa" | "socioTrabajaEeuu" | null {
   if (socios.some((s) => s.tipo === "empresa")) return "socioEmpresa";
-  if (socios.some((s) => s.residenteEeuu === "si")) return "socioEeuu";
+  if (socios.some((s) => s.residenteEeuu === "si" && trabajaDesdeEeuu(s.trabajaEeuu))) return "socioTrabajaEeuu";
   return null;
 }
 
@@ -190,7 +240,10 @@ const MSG = {
   socioPorcentaje: "Escribe el porcentaje de cada socio (mayor que 0 y menor que 100).",
   socioTipo: "Dinos si cada socio es una persona o una empresa.",
   socioEeuu: "Dinos si cada socio es ciudadano o residente fiscal en EE. UU.",
-  socioDesvio: "Con un socio empresa o de EE. UU. el alta no se hace online: escríbenos.",
+  socioSsnItin: "Escribe su SSN o ITIN con el formato XXX-XX-XXXX.",
+  socioTrabajaEeuu: "Dinos si este socio va a trabajar para la LLC desde EE. UU.",
+  socioDesvio:
+    "Con un socio empresa, o con un socio que vaya a trabajar para la LLC desde EE. UU., el alta no se hace online: escríbenos.",
   sumaCien: "Los porcentajes tienen que sumar 100 %.",
   emailsRepetidos: "Cada socio necesita su propio email.",
   interlocutor: "Elige quién de vosotros será la persona de contacto.",
@@ -311,6 +364,10 @@ export function erroresSocios(socios: readonly BorradorSocio[]): Record<string, 
     if (porcentajeDe(s.porcentaje) == null) e[`socios.${i}.porcentaje`] = MSG.socioPorcentaje;
     if (s.tipo !== "persona" && s.tipo !== "empresa") e[`socios.${i}.tipo`] = MSG.socioTipo;
     if (s.residenteEeuu !== "si" && s.residenteEeuu !== "no") e[`socios.${i}.residenteEeuu`] = MSG.socioEeuu;
+    if (s.residenteEeuu === "si") {
+      if (!ssnItinValido(s.ssnItin)) e[`socios.${i}.ssnItin`] = MSG.socioSsnItin;
+      if (!s.trabajaEeuu || !(s.trabajaEeuu in SI_NO_NO_SE)) e[`socios.${i}.trabajaEeuu`] = MSG.socioTrabajaEeuu;
+    }
   });
   if (desvioSocios(socios)) e.socios = MSG.socioDesvio;
   const porcentajes = socios.map((s) => porcentajeDe(s.porcentaje));
@@ -369,7 +426,12 @@ export type DatosSocio = {
   nacionalidad: string;
   porcentaje: number;
   tipo: TipoSocio;
-  residenteEeuu: false;
+  /** Ciudadano o residente fiscal en EE. UU. */
+  residenteEeuu: boolean;
+  /** SSN o ITIN, solo del socio de EE. UU. */
+  ssnItin: string | null;
+  /** Solo del socio de EE. UU.: no va a trabajar para la LLC desde allí (si no, se desvía). */
+  trabajaEeuu: false | null;
 };
 
 export type DatosAltaSocios = {
@@ -416,6 +478,8 @@ export function validarAltaSocios(value: unknown): { errores: Record<string, str
       porcentaje: typeof o.porcentaje === "number" ? String(o.porcentaje) : textoLimpio(o.porcentaje),
       tipo: o.tipo === "persona" || o.tipo === "empresa" ? o.tipo : null,
       residenteEeuu: o.residenteEeuu === "si" || o.residenteEeuu === "no" ? o.residenteEeuu : null,
+      ssnItin: typeof o.ssnItin === "string" ? o.ssnItin.trim() : "",
+      trabajaEeuu: o.trabajaEeuu === "si" || o.trabajaEeuu === "no" || o.trabajaEeuu === "no-se" ? o.trabajaEeuu : null,
     };
   });
   if (!errores.numSocios) Object.assign(errores, erroresSocios(borradores));
@@ -459,7 +523,9 @@ export function validarAltaSocios(value: unknown): { errores: Record<string, str
     nacionalidad: s.nacionalidad,
     porcentaje: porcentajeDe(s.porcentaje)!,
     tipo: s.tipo!,
-    residenteEeuu: false,
+    residenteEeuu: s.residenteEeuu === "si",
+    ssnItin: s.residenteEeuu === "si" ? formatoNumeroFiscal(s.ssnItin ?? "") : null,
+    trabajaEeuu: s.residenteEeuu === "si" ? false : null,
   }));
   return {
     alta: {

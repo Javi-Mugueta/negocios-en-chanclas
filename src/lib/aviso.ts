@@ -100,7 +100,9 @@ const ETIQUETAS: Record<string, string> = {
   bienesPrestamos: "Bienes de valor o préstamos",
   cambiosSocios: "Cambios de socios durante el año",
   requisitosCumplidos: "Cumple los requisitos del Form 1065",
-  ningunoEeuuConfirma: "Confirma que ningún socio es persona de EE. UU.",
+  ningunoEeuuConfirma: "Confirma que ningún socio es persona de EE. UU. (casilla antigua)",
+  socioEeuu: "¿Algún socio es ciudadano o residente fiscal en EE. UU.?",
+  trabajaEeuu: "¿Ese socio trabaja para la LLC desde EE. UU.?",
   sociosAceptan: "Confirma que los demás socios aceptan",
 };
 
@@ -119,7 +121,8 @@ export function lineaSocio(socio: unknown): string {
       `${pct(s.porcentajeInicio)} a 1-1 · ${pct(s.porcentajeFin)} a 31-12`,
       s.aportaciones != null ? `aportó ${String(s.aportaciones)} USD` : null,
       s.retiros != null ? `sacó ${String(s.retiros)} USD` : null,
-      s.itin ? `ITIN ${String(s.itin)}` : "sin ITIN",
+      s.personaEeuu === true ? "ciudadano o residente fiscal en EE. UU." : null,
+      s.ssnItin ? `SSN/ITIN ${String(s.ssnItin)}` : s.itin ? `ITIN ${String(s.itin)}` : "sin ITIN",
     ]
       .filter((v) => v != null && v !== "")
       .map(String)
@@ -133,6 +136,8 @@ export function lineaSocio(socio: unknown): string {
     s.porcentaje != null ? `${String(s.porcentaje).replace(".", ",")} %` : null,
     s.tipoEtiqueta ?? s.tipo,
     s.residenteEeuu === false ? "no es persona de EE. UU." : s.residenteEeuu === true ? "persona de EE. UU." : null,
+    s.ssnItin ? `SSN/ITIN ${String(s.ssnItin)}` : null,
+    s.residenteEeuu === true && s.trabajaEeuu === false ? "no va a trabajar para la LLC desde EE. UU." : null,
   ]
     .filter((v) => v != null && v !== "")
     .map(String)

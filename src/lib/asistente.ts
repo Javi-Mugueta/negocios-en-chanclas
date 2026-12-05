@@ -6,7 +6,8 @@
  * - V1 entidad: LLC online; C-Corp, siempre a contacto.
  * - V2 socios: uno o de 2 a 10 online; más de 10, a contacto.
  * - V3 estado: los 7 estados de `precios.ts` online; otro estado o «Aún no lo sé», a contacto.
- * - V4 socio ciudadano o residente fiscal en EE. UU.: a contacto.
+ * - V4 ciudadano o residente fiscal en EE. UU.: con un socio, a contacto. Con varios socios, el socio
+ *   de EE. UU. se admite online (con su SSN o ITIN) salvo que vaya a trabajar para la LLC desde EE. UU.
  * - V5 LLC al día (formularios y cierre): si no, a contacto.
  */
 import { esEstadoLlc } from "@/lib/precios";
@@ -87,10 +88,10 @@ export const DESVIOS = {
       "Si eres ciudadano o residente fiscal en EE. UU., tu caso necesita un análisis personalizado. Escríbenos y lo vemos.",
     mensaje: "Quiero abrir una LLC y soy ciudadano o residente fiscal en EE. UU.",
   },
-  socioEeuu: {
+  socioTrabajaEeuu: {
     texto:
-      "Si alguno de los socios es ciudadano o residente fiscal en EE. UU., tu caso necesita un análisis personalizado. Escríbenos y lo vemos.",
-    mensaje: "Queremos abrir una LLC de varios socios y alguno es ciudadano o residente fiscal en EE. UU.",
+      "Si un socio va a trabajar para la LLC desde EE. UU., la LLC tendrá actividad allí y cambian las obligaciones de los demás socios. Escríbenos y lo vemos.",
+    mensaje: "Queremos abrir una LLC de varios socios y un socio va a trabajar para la LLC desde EE. UU.",
   },
   socioEmpresa: {
     texto: "Si uno de los socios es una sociedad, lo estudiamos contigo antes de darte precio.",

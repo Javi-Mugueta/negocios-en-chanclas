@@ -1,27 +1,31 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, CalendarClock, CreditCard, Loader2, Lock, MessageCircle, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { CtaLink } from "@/components/brand/cta";
 import { Confirmacion, PagoPorContacto } from "@/components/confirmacion";
+import { Casilla } from "@/components/casilla";
 import { Honeypot } from "@/components/honeypot";
 import { RecordatorioTerminos, TextoAceptaTerminos } from "@/components/legal/acepta-terminos";
 import { claseSelect } from "@/components/select-class";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { porcentajeDe, sumaCien } from "@/lib/alta";
+import { formatoNumeroFiscal, porcentajeDe, sumaCien } from "@/lib/alta";
 import { enlaceContacto } from "@/lib/asistente";
 import { leerAtribucion } from "@/lib/atribucion";
+import { erroresTrasCasilla } from "@/lib/casillas";
 import { dolares, enlacePago, id1065, precio1065 } from "@/lib/precios";
 import { ENLACE_PRIVACIDAD } from "@/lib/privacidad";
+import { desvioRequisitos1065, preguntaSocioEeuuVisible, preguntaTrabajaVisible } from "@/lib/requisitos-1065";
 import {
   avisoEmailPago,
   contacto,
   estadosConstitucionDestacados,
   estadosConstitucionResto,
   formularios1065,
+  requisito1065SociosEeuu,
   requisitos1065,
   type ClaveRequisito1065,
 } from "@/lib/site";
@@ -46,9 +50,15 @@ type BorradorSocio1065 = {
   sinCambios: boolean;
   aportaciones: string;
   retiros: string;
+  /** Solo si en el requisito 2a se respondió «Sí». */
+  eeuu: "" | "si" | "no";
+  /** SSN o ITIN, obligatorio si `eeuu` es «si». */
+  ssnItin: string;
   tieneItin: "" | "si" | "no";
   itin: string;
 };
+
+type Requisitos1065 = Record<ClaveRequisito1065 | "socioEeuu" | "trabajaEeuu", SiNoNoSe>;
 
 const { minSocios: MIN, maxSocios: MAX } = formularios1065;
 
@@ -63,20 +73,30 @@ function socioVacio(): BorradorSocio1065 {
     sinCambios: true,
     aportaciones: "",
     retiros: "",
+    eeuu: "",
+    ssnItin: "",
     tieneItin: "",
     itin: "",
   };
 }
 
-const requisitosVacios = () =>
-  Object.fromEntries(requisitos1065.map((r) => [r.clave, ""])) as Record<ClaveRequisito1065, SiNoNoSe>;
+const requisitosVacios = (): Requisitos1065 => ({
+  ...(Object.fromEntries(requisitos1065.map((r) => [r.clave, ""])) as Record<ClaveRequisito1065, SiNoNoSe>),
+  socioEeuu: "",
+  trabajaEeuu: "",
+});
+
+const OPCIONES_SI_NO_NOSE: ["si" | "no" | "no-se", string][] = [
+  ["si", "Sí"],
+  ["no", "No"],
+  ["no-se", "No lo sé"],
+];
 
 const field =
   "h-12 rounded-2xl border-tinta/15 bg-white px-4 text-base shadow-none focus-visible:border-chancla focus-visible:ring-chancla/20";
 
 const CHECKS = [
   { name: "datosCorrectos", label: "Los datos son correctos y completos, y soy el responsable de su veracidad." },
-  { name: "ningunoEeuuConfirma", label: "Ningún socio es ciudadano ni residente fiscal en EE. UU." },
   { name: "sociosAceptan", label: "Los demás socios conocen y aceptan esta solicitud." },
 ] as const;
 
@@ -106,7 +126,21 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
 
   if (!abierto) return <PlazoCerrado />;
 
-  const noCumple = Object.values(requisitos).some((v) => v === "no" || v === "no-se");
+  const desvio = desvioRequisitos1065(requisitos);
+  const preguntarEeuu = preguntaSocioEeuuVisible(requisitos);
+
+  function cambiarRequisito(clave: keyof Requisitos1065, v: SiNoNoSe) {
+    setRequisitos((prev) => ({
+      ...prev,
+      [clave]: v,
+      // La 2b solo existe si la 2a es «Sí».
+      ...(clave === "socioEeuu" && v !== "si" ? { trabajaEeuu: "" as const } : {}),
+    }));
+  }
+
+  function marcarCasilla(nombre: string, marcada: boolean) {
+    setErrors((prev) => erroresTrasCasilla(prev, nombre, marcada));
+  }
 
   function cambiarSocio<K extends keyof BorradorSocio1065>(i: number, k: K, v: BorradorSocio1065[K]) {
     setSocios((prev) => prev.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
@@ -125,7 +159,10 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          requisitos,
+          requisitos: {
+            ...requisitos,
+            trabajaEeuu: preguntaTrabajaVisible(requisitos) ? requisitos.trabajaEeuu : "",
+          },
           nombreLlc: valor("nombreLlc"),
           estadoConstitucion: valor("estadoConstitucion"),
           ein: valor("ein"),
@@ -136,11 +173,17 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
           nombre: valor("nombre"),
           email: valor("email"),
           telefono: valor("telefono"),
-          socios: socios.map((s) => ({
-            ...s,
-            porcentajeFin: s.sinCambios ? s.porcentajeInicio : s.porcentajeFin,
-            itin: s.tieneItin === "si" ? s.itin : "",
-          })),
+          socios: socios.map((s) => {
+            const eeuu = preguntarEeuu ? s.eeuu : "";
+            return {
+              ...s,
+              porcentajeFin: s.sinCambios ? s.porcentajeInicio : s.porcentajeFin,
+              eeuu,
+              ssnItin: eeuu === "si" ? s.ssnItin : "",
+              tieneItin: eeuu === "si" ? "" : s.tieneItin,
+              itin: eeuu !== "si" && s.tieneItin === "si" ? s.itin : "",
+            };
+          }),
           ingresos: valor("ingresos"),
           gastos: valor("gastos"),
           saldoInicio: valor("saldoInicio"),
@@ -149,7 +192,6 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
           bienesDetalle: valor("bienesDetalle"),
           cambiosSocios: cambios,
           datosCorrectos: data.get("datosCorrectos") === "on",
-          ningunoEeuuConfirma: data.get("ningunoEeuuConfirma") === "on",
           sociosAceptan: data.get("sociosAceptan") === "on",
           consentimiento: data.get("consentimiento") === "on",
           aceptaTerminos: data.get("aceptaTerminos") === "on",
@@ -254,31 +296,61 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
           </div>
         </div>
         <ol className="mt-5 space-y-5">
-          {requisitos1065.map((r, i) => (
-            <li key={r.clave} className="space-y-2">
-              <p className="text-tinta/85">
-                <span className="font-semibold">{i + 1}.</span> {r.texto}
-              </p>
-              <MiniRadio
-                name={`requisitos.${r.clave}`}
-                label={`¿Lo cumplís? (requisito ${i + 1})`}
-                value={requisitos[r.clave]}
-                opciones={[
-                  ["si", "Sí"],
-                  ["no", "No"],
-                  ["no-se", "No lo sé"],
-                ]}
-                onChange={(v) => setRequisitos((prev) => ({ ...prev, [r.clave]: v }))}
-                error={errors[`requisitos.${r.clave}`]}
-                srLabel
-              />
-            </li>
-          ))}
+          {requisitos1065.map((r, i) => {
+            // El requisito 2 (socios de EE. UU.) va entre el 1 y el resto.
+            const n = i === 0 ? 1 : i + 2;
+            return (
+              <Fragment key={r.clave}>
+                <li className="space-y-2">
+                  <p className="text-tinta/85">
+                    <span className="font-semibold">{n}.</span> {r.texto}
+                  </p>
+                  <MiniRadio
+                    name={`requisitos.${r.clave}`}
+                    label={`¿Lo cumplís? (requisito ${n})`}
+                    value={requisitos[r.clave]}
+                    opciones={OPCIONES_SI_NO_NOSE}
+                    onChange={(v) => cambiarRequisito(r.clave, v)}
+                    error={errors[`requisitos.${r.clave}`]}
+                    srLabel
+                  />
+                </li>
+                {i === 0 && (
+                  <li className="space-y-4">
+                    <p className="text-tinta/85">
+                      <span className="font-semibold">2.</span>{" "}
+                      <span className="font-semibold">{requisito1065SociosEeuu.titulo}</span>
+                    </p>
+                    <MiniRadio
+                      name="requisitos.socioEeuu"
+                      label={`2a. ${requisito1065SociosEeuu.preguntaAlguno}`}
+                      value={requisitos.socioEeuu}
+                      opciones={OPCIONES_SI_NO_NOSE}
+                      onChange={(v) => cambiarRequisito("socioEeuu", v)}
+                      error={errors["requisitos.socioEeuu"]}
+                    />
+                    {preguntaTrabajaVisible(requisitos) && (
+                      <MiniRadio
+                        name="requisitos.trabajaEeuu"
+                        label={`2b. ${requisito1065SociosEeuu.preguntaTrabaja}`}
+                        value={requisitos.trabajaEeuu}
+                        opciones={OPCIONES_SI_NO_NOSE}
+                        onChange={(v) => cambiarRequisito("trabajaEeuu", v)}
+                        error={errors["requisitos.trabajaEeuu"]}
+                      />
+                    )}
+                  </li>
+                )}
+              </Fragment>
+            );
+          })}
         </ol>
       </div>
 
-      {noCumple ? (
-        <Desvio texto={formularios1065.desvioRequisitos} />
+      {desvio ? (
+        <Desvio
+          texto={desvio === "trabajaEeuu" ? requisito1065SociosEeuu.desvioTrabaja : formularios1065.desvioRequisitos}
+        />
       ) : (
         <form
           onSubmit={onSubmit}
@@ -378,6 +450,7 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
                     indice={i}
                     socio={socio}
                     errores={errors}
+                    preguntarEeuu={preguntarEeuu}
                     onCambiar={(k, v) => cambiarSocio(i, k, v)}
                     onQuitar={i >= MIN ? () => setSocios((prev) => prev.filter((_, j) => j !== i)) : undefined}
                   />
@@ -469,20 +542,20 @@ export function Formularios1065Form({ abierto }: { abierto: boolean }) {
               <fieldset className="space-y-3 rounded-[1.5rem] bg-arena/70 p-5">
                 <legend className="sr-only">Confirmaciones obligatorias</legend>
                 {CHECKS.map((c) => (
-                  <Check key={c.name} name={c.name} error={errors[c.name]}>
+                  <Casilla key={c.name} name={c.name} error={errors[c.name]} onMarcar={(m) => marcarCasilla(c.name, m)}>
                     {c.label}
-                  </Check>
+                  </Casilla>
                 ))}
-                <Check name="consentimiento" error={errors.consentimiento}>
+                <Casilla name="consentimiento" error={errors.consentimiento} onMarcar={(m) => marcarCasilla("consentimiento", m)}>
                   Acepto la{" "}
                   <a href={ENLACE_PRIVACIDAD} className="font-medium text-tinta underline underline-offset-2">
                     política de privacidad
                   </a>
                   .
-                </Check>
-                <Check name="aceptaTerminos" error={errors.aceptaTerminos}>
+                </Casilla>
+                <Casilla name="aceptaTerminos" error={errors.aceptaTerminos} onMarcar={(m) => marcarCasilla("aceptaTerminos", m)}>
                   <TextoAceptaTerminos />
-                </Check>
+                </Casilla>
               </fieldset>
 
               {estado === "error" && (
@@ -602,12 +675,15 @@ function BloqueSocio({
   indice,
   socio,
   errores,
+  preguntarEeuu,
   onCambiar,
   onQuitar,
 }: {
   indice: number;
   socio: BorradorSocio1065;
   errores: Record<string, string>;
+  /** Requisito 2a = «Sí»: se pregunta por cada socio si es ciudadano o residente fiscal en EE. UU. */
+  preguntarEeuu: boolean;
   onCambiar: <K extends keyof BorradorSocio1065>(k: K, v: BorradorSocio1065[K]) => void;
   onQuitar?: () => void;
 }) {
@@ -686,6 +762,35 @@ function BloqueSocio({
         >
           <Importe name={n("retiros")} invalid={!!e("retiros")} value={socio.retiros} onChange={(v) => onCambiar("retiros", v)} />
         </Field>
+        {preguntarEeuu && (
+          <div className="space-y-3 sm:col-span-2">
+            <MiniRadio
+              name={n("eeuu")}
+              label="¿Es ciudadano o residente fiscal en EE. UU.?"
+              value={socio.eeuu}
+              opciones={[
+                ["si", "Sí"],
+                ["no", "No"],
+              ]}
+              onChange={(v) => onCambiar("eeuu", v)}
+              error={e("eeuu")}
+            />
+            {socio.eeuu === "si" &&
+              texto(
+                "ssnItin",
+                "Número fiscal de EE. UU. (SSN o ITIN)",
+                {
+                  inputMode: "numeric",
+                  maxLength: 11,
+                  placeholder: "XXX-XX-XXXX",
+                  autoComplete: "off",
+                  onChange: (ev) => onCambiar("ssnItin", formatoNumeroFiscal(ev.target.value)),
+                },
+                { hint: "Obligatorio: va en su K-1." },
+              )}
+          </div>
+        )}
+        {!(preguntarEeuu && socio.eeuu === "si") && (
         <div className="space-y-3 sm:col-span-2">
           <MiniRadio
             name={n("tieneItin")}
@@ -703,6 +808,7 @@ function BloqueSocio({
             <p className="text-xs text-tinta/55">Sin ITIN, su K-1 lleva el número de pasaporte.</p>
           )}
         </div>
+        )}
       </div>
     </fieldset>
   );
@@ -790,24 +896,6 @@ function Importe({
         aria-invalid={invalid}
       />
     </div>
-  );
-}
-
-function Check({ name, error, children }: { name: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3 text-sm text-tinta/80">
-      <input
-        type="checkbox"
-        name={name}
-        required
-        className="mt-0.5 size-5 shrink-0 rounded accent-[var(--chancla)]"
-        aria-invalid={!!error}
-      />
-      <span>
-        {children}
-        {error && <span className="mt-1 block font-medium text-destructive">{error}</span>}
-      </span>
-    </label>
   );
 }
 

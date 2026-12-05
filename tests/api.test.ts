@@ -425,7 +425,7 @@ test("sin aceptar los Términos no se guarda ni se pasa al pago; al aceptarlos s
   expect(filas).toHaveLength(3);
   for (const fila of filas) {
     const datos = (typeof fila.datos === "string" ? JSON.parse(fila.datos) : fila.datos) as Record<string, unknown>;
-    expect(datos).toMatchObject({ aceptaTerminos: true, terminosVersion: "2026-11-27" });
+    expect(datos).toMatchObject({ aceptaTerminos: true, terminosVersion: "2026-12-05" });
   }
 });
 
@@ -443,6 +443,35 @@ test("Form 1065 guarda la LLC y los socios sin escribirlos en el log", async () 
   expect(datos).toMatchObject({ numSocios: 3, idServicio: "NEC-603", precioTotal: 498, ein: "98-7654321" });
   expect((datos.socios as unknown[]).length).toBe(3);
   expect(JSON.stringify(log.mock.calls)).not.toContain("PAA111111");
+  log.mockRestore();
+});
+
+test("Form 1065 con un socio de EE. UU. que no trabaja desde allí: guarda SSN/ITIN y no lo escribe en el log", async () => {
+  delete process.env.NEC_FORMULARIOS_LAUNCH;
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const [a, b, c] = FORMULARIO_1065_OK.socios;
+  const cuerpo = {
+    ...FORMULARIO_1065_OK,
+    requisitos: { ...FORMULARIO_1065_OK.requisitos, socioEeuu: "si", trabajaEeuu: "no" },
+    socios: [{ ...a, eeuu: "si", ssnItin: "123-45-6789" }, { ...b, eeuu: "no" }, { ...c, eeuu: "no" }],
+  };
+  const res = await formularios1065(post("/api/formularios-1065", cuerpo));
+  expect(res.status).toBe(200);
+  const filas = await estado.db!.query("select datos from nec.leads");
+  const datos = (typeof filas[0].datos === "string" ? JSON.parse(filas[0].datos) : filas[0].datos) as Record<string, unknown>;
+  expect(datos).toMatchObject({ socioEeuu: "Sí", trabajaEeuu: "No", terminosVersion: "2026-12-05" });
+  expect(datos).not.toHaveProperty("ningunoEeuuConfirma");
+  expect((datos.socios as Record<string, unknown>[])[0]).toMatchObject({ personaEeuu: true, ssnItin: "123-45-6789" });
+  const trabaja = await formularios1065(
+    post("/api/formularios-1065", { ...cuerpo, requisitos: { ...cuerpo.requisitos, trabajaEeuu: "si" } }),
+  );
+  expect(trabaja.status).toBe(422);
+  const malo = await formularios1065(
+    post("/api/formularios-1065", { ...cuerpo, socios: [{ ...cuerpo.socios[0], ssnItin: "000-99-1111" }, cuerpo.socios[1], cuerpo.socios[2]] }),
+  );
+  expect(JSON.stringify(await malo.json())).not.toContain("000-99-1111");
+  expect(JSON.stringify(log.mock.calls)).not.toContain("123-45-6789");
+  expect(await estado.db!.query("select id from nec.leads")).toHaveLength(1);
   log.mockRestore();
 });
 

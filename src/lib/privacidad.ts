@@ -5,7 +5,7 @@ export const CONSENTIMIENTO_VERSION = "2026-11-27";
  * Versión de los Términos y Condiciones y de la Política de devoluciones (/legal#terminos y
  * /legal#devoluciones). Es la fecha de publicación y queda guardada con cada contratación.
  */
-export const TERMINOS_VERSION = "2026-11-27";
+export const TERMINOS_VERSION = "2026-12-05";
 
 /** Enlaces de la casilla de aceptación (se abren en otra pestaña para no perder lo rellenado). */
 export const ENLACE_TERMINOS = "/legal#terminos";
